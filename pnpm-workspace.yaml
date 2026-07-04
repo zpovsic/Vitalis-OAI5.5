@@ -1,0 +1,6 @@
+allowBuilds:
+  esbuild: false
+ignoredBuiltDependencies:
+  - electron
+  - electron-winstaller
+  - esbuild

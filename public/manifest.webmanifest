@@ -1,0 +1,24 @@
+{
+  "name": "Vitalis AI",
+  "short_name": "Vitalis",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#059669",
+  "description": "Vitalis.ai is an AI health assistant for symptom triage, medical report insights, and family health tracking.",
+  "icons": [
+    {
+      "src": "/icons/vitalis-icon.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/vitalis-icon-maskable.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}

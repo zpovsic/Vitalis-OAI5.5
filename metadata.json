@@ -1,0 +1,7 @@
+{
+  "name": "Vitalis.ai",
+  "description": "AI-powered health assistant analyzing symptoms, reports, and prescriptions using GPT-5.5.",
+  "requestFramePermissions": [
+    "microphone"
+  ]
+}

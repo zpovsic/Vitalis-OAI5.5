@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Vitalis maskable icon">
+  <defs>
+    <linearGradient id="g" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#10b981" />
+      <stop offset="100%" stop-color="#0ea5e9" />
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="128" fill="#0f172a" />
+  <path d="M120 288l72-144 64 208 72-144 64 144" fill="none" stroke="url(#g)" stroke-width="32" stroke-linecap="round" stroke-linejoin="round" />
+  <circle cx="184" cy="176" r="14" fill="#22c55e" />
+  <circle cx="256" cy="368" r="14" fill="#22c55e" />
+  <circle cx="336" cy="208" r="14" fill="#22c55e" />
+</svg>
