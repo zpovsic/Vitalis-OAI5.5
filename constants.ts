@@ -2,7 +2,7 @@
 import { RiskLevel } from './types';
 
 export const OPENAI_MODEL =
-  import.meta.env.VITE_OPENAI_MODEL || 'gpt-5.5';
+  import.meta.env.VITE_OPENAI_MODEL || 'gpt-5.6';
 
 export const SYSTEM_INSTRUCTION = `
 You are Vitalis.ai, an advanced multimodal AI health assistant.
