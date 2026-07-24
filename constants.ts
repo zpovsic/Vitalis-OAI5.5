@@ -1,8 +1,7 @@
 /// <reference types="vite/client" />
-import { RiskLevel } from './types';
+import { RiskLevel } from "./types";
 
-export const OPENAI_MODEL =
-  import.meta.env.VITE_OPENAI_MODEL || 'gpt-5.6';
+export const OPENAI_MODEL = import.meta.env.VITE_OPENAI_MODEL || "gpt-5.6";
 
 export const SYSTEM_INSTRUCTION = `
 You are Vitalis.ai, an advanced multimodal AI health assistant.
@@ -68,8 +67,8 @@ Analyze text symptoms, voice transcripts, and medical images (lab reports, presc
 `;
 
 export const RISK_COLORS = {
-  [RiskLevel.LOW]: 'bg-green-100 text-green-800 border-green-200',
-  [RiskLevel.MODERATE]: 'bg-yellow-100 text-yellow-800 border-yellow-200',
-  [RiskLevel.HIGH]: 'bg-orange-100 text-orange-800 border-orange-200',
-  [RiskLevel.CRITICAL]: 'bg-red-100 text-red-800 border-red-200',
+  [RiskLevel.LOW]: "bg-green-100 text-green-800 border-green-200",
+  [RiskLevel.MODERATE]: "bg-yellow-100 text-yellow-800 border-yellow-200",
+  [RiskLevel.HIGH]: "bg-orange-100 text-orange-800 border-orange-200",
+  [RiskLevel.CRITICAL]: "bg-red-100 text-red-800 border-red-200",
 };

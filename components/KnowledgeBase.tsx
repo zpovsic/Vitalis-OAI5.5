@@ -19,10 +19,7 @@ interface KnowledgeBaseProps {
   languageName: string;
 }
 
-const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
-  languageCode,
-  languageName,
-}) => {
+const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({ languageCode, languageName }) => {
   const t = translations[languageCode as LanguageCode] || translations.en;
   const [searchTerm, setSearchTerm] = useState("");
   const [details, setDetails] = useState<ConditionDetails | null>(null);
@@ -111,19 +108,14 @@ const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
                   <span className="font-medium text-slate-700 group-hover:text-blue-700">
                     {condition}
                   </span>
-                  <ChevronRight
-                    size={16}
-                    className="text-slate-300 group-hover:text-blue-500"
-                  />
+                  <ChevronRight size={16} className="text-slate-300 group-hover:text-blue-500" />
                 </button>
               ))}
             </div>
           </div>
 
           {error && (
-            <div className="p-4 bg-red-50 text-red-600 rounded-lg text-center">
-              {error}
-            </div>
+            <div className="p-4 bg-red-50 text-red-600 rounded-lg text-center">{error}</div>
           )}
         </>
       ) : (
@@ -139,12 +131,8 @@ const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
           <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
             {/* Header */}
             <div className="bg-blue-50/50 border-b border-blue-100 p-8">
-              <h1 className="text-3xl font-bold text-slate-900 mb-2">
-                {details.name}
-              </h1>
-              <p className="text-lg text-slate-700 leading-relaxed">
-                {details.overview}
-              </p>
+              <h1 className="text-3xl font-bold text-slate-900 mb-2">{details.name}</h1>
+              <p className="text-lg text-slate-700 leading-relaxed">{details.overview}</p>
             </div>
 
             <div className="p-8 space-y-10">
@@ -157,10 +145,7 @@ const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
                   </div>
                   <ul className="space-y-3">
                     {details.symptoms.map((symptom, i) => (
-                      <li
-                        key={i}
-                        className="flex items-start gap-3 text-slate-700"
-                      >
+                      <li key={i} className="flex items-start gap-3 text-slate-700">
                         <span className="mt-1.5 w-1.5 h-1.5 rounded-full bg-orange-400 shrink-0" />
                         {symptom}
                       </li>
@@ -175,10 +160,7 @@ const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
                   </div>
                   <ul className="space-y-3">
                     {details.causes.map((cause, i) => (
-                      <li
-                        key={i}
-                        className="flex items-start gap-3 text-slate-700"
-                      >
+                      <li key={i} className="flex items-start gap-3 text-slate-700">
                         <span className="mt-1.5 w-1.5 h-1.5 rounded-full bg-purple-400 shrink-0" />
                         {cause}
                       </li>
@@ -213,9 +195,7 @@ const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
                         key={i}
                         className="flex items-start gap-3 text-slate-700 p-3 bg-slate-50 rounded-lg border border-slate-100"
                       >
-                        <span className="font-bold text-emerald-500">
-                          {i + 1}.
-                        </span>
+                        <span className="font-bold text-emerald-500">{i + 1}.</span>
                         {item}
                       </li>
                     ))}
@@ -229,10 +209,7 @@ const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
                   </div>
                   <ul className="space-y-3">
                     {details.prevention.map((item, i) => (
-                      <li
-                        key={i}
-                        className="flex items-start gap-3 text-slate-700"
-                      >
+                      <li key={i} className="flex items-start gap-3 text-slate-700">
                         <CheckIcon className="w-5 h-5 text-blue-400 shrink-0" />
                         {item}
                       </li>

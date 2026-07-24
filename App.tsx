@@ -102,24 +102,18 @@ const ProfileEditor: React.FC<{
           <h3 className="text-xl font-bold text-slate-800">
             {isFirstUse ? t.welcomeProfile : t.editProfile}
           </h3>
-          {isFirstUse && (
-            <p className="text-sm text-slate-500 mt-1">{t.enterDetails}</p>
-          )}
+          {isFirstUse && <p className="text-sm text-slate-500 mt-1">{t.enterDetails}</p>}
         </div>
         <form onSubmit={handleSubmit} className="p-6 space-y-4">
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">
-              {t.nameLabel}
-            </label>
+            <label className="block text-sm font-medium text-slate-700 mb-1">{t.nameLabel}</label>
             <input
               type="text"
               required
               title="Name"
               placeholder="Your Name"
               value={formData.name}
-              onChange={(e) =>
-                setFormData({ ...formData, name: e.target.value })
-              }
+              onChange={(e) => setFormData({ ...formData, name: e.target.value })}
               className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent outline-none"
             />
           </div>
@@ -145,9 +139,7 @@ const ProfileEditor: React.FC<{
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">
-                {t.sexLabel}
-              </label>
+              <label className="block text-sm font-medium text-slate-700 mb-1">{t.sexLabel}</label>
               <select
                 title="Gender"
                 value={formData.gender || ""}
@@ -231,9 +223,7 @@ const ProfileEditor: React.FC<{
 };
 
 const App: React.FC = () => {
-  const [activeTab, setActiveTab] = useState<
-    "triage" | "knowledge" | "history"
-  >("triage");
+  const [activeTab, setActiveTab] = useState<"triage" | "knowledge" | "history">("triage");
   const [isElderMode, setIsElderMode] = useState(false);
 
   // Use state for profiles to allow editing
@@ -277,9 +267,7 @@ const App: React.FC = () => {
   }, [profiles]);
 
   const handleSaveProfile = (updatedProfile: UserProfile) => {
-    const newProfiles = profiles.map((p) =>
-      p.id === updatedProfile.id ? updatedProfile : p,
-    );
+    const newProfiles = profiles.map((p) => (p.id === updatedProfile.id ? updatedProfile : p));
 
     setProfiles(newProfiles);
     setActiveProfile(updatedProfile);
@@ -333,9 +321,7 @@ const App: React.FC = () => {
           // It's labeled as PDF but lacking the magic bytes.
           // If it's small, it's likely not a valid PDF.
           if (base64Data.length < 500) {
-            console.warn(
-              `File ${file.name} looks like a non-PDF file. Treating as text/plain.`,
-            );
+            console.warn(`File ${file.name} looks like a non-PDF file. Treating as text/plain.`);
             mimeType = "text/plain";
           } else {
             mimeType = "application/pdf";
@@ -346,10 +332,7 @@ const App: React.FC = () => {
           mimeType = "application/octet-stream";
         }
 
-        if (
-          mimeType === "application/pdf" &&
-          isLikelyPasswordProtectedPdf(base64Data)
-        ) {
+        if (mimeType === "application/pdf" && isLikelyPasswordProtectedPdf(base64Data)) {
           setError(
             `File "${file.name}" is password-protected. Remove the PDF password or upload a screenshot/image instead.`,
           );
@@ -413,10 +396,7 @@ const App: React.FC = () => {
       });
     } catch (err: any) {
       console.error(err);
-      setError(
-        err.message ||
-          "Something went wrong during analysis. Please try again.",
-      );
+      setError(err.message || "Something went wrong during analysis. Please try again.");
     } finally {
       setIsLoading(false);
     }
@@ -519,9 +499,7 @@ const App: React.FC = () => {
                   } text-slate-600`}
                 >
                   <Globe size={16} />
-                  <span className="font-medium hidden sm:inline">
-                    {language.name}
-                  </span>
+                  <span className="font-medium hidden sm:inline">{language.name}</span>
                   <span className="sm:hidden">{language.flag}</span>
                   <ChevronDown size={14} />
                 </button>
@@ -642,10 +620,7 @@ const App: React.FC = () => {
         )}
 
         {activeTab === "knowledge" && (
-          <KnowledgeBase
-            languageCode={language.code}
-            languageName={language.name}
-          />
+          <KnowledgeBase languageCode={language.code} languageName={language.name} />
         )}
 
         {activeTab === "history" && (
@@ -790,9 +765,7 @@ const App: React.FC = () => {
                   {/* Submit Button */}
                   <button
                     onClick={handleAnalysis}
-                    disabled={
-                      files.length === 0 && !audioData && inputText.length <= 3
-                    }
+                    disabled={files.length === 0 && !audioData && inputText.length <= 3}
                     className={`w-full bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-xl font-bold shadow-lg shadow-emerald-200 transition-all flex items-center justify-center gap-2 ${
                       isElderMode ? "py-6 text-2xl" : "py-4 text-lg"
                     }`}
@@ -820,9 +793,7 @@ const App: React.FC = () => {
                   >
                     {t.analyzingTitle}
                   </h3>
-                  <p
-                    className={`text-slate-500 ${isElderMode ? "text-lg" : ""}`}
-                  >
+                  <p className={`text-slate-500 ${isElderMode ? "text-lg" : ""}`}>
                     {t.analyzingSubtitle}
                   </p>
                 </div>
@@ -855,9 +826,7 @@ const App: React.FC = () => {
       {/* Footer */}
       <footer className="bg-sky-50 border-t border-sky-100 py-4 mt-auto">
         <div className="max-w-4xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-center gap-x-6 gap-y-2 text-sm text-slate-500">
-          <span className="font-semibold text-slate-700">
-            Vitalis Health AI
-          </span>
+          <span className="font-semibold text-slate-700">Vitalis Health AI</span>
           <span>Version {__APP_VERSION__}</span>
           <a
             href="mailto:support@vitalis.ai"
