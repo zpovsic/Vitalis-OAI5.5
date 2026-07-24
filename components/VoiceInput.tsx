@@ -8,11 +8,7 @@ interface VoiceInputProps {
   language: string;
 }
 
-const VoiceInput: React.FC<VoiceInputProps> = ({
-  onAudioRecorded,
-  onClear,
-  language,
-}) => {
+const VoiceInput: React.FC<VoiceInputProps> = ({ onAudioRecorded, onClear, language }) => {
   const [isRecording, setIsRecording] = useState(false);
   const [hasRecording, setHasRecording] = useState(false);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
@@ -94,10 +90,7 @@ const VoiceInput: React.FC<VoiceInputProps> = ({
           <span className="text-green-700 text-sm font-medium flex items-center gap-1">
             <Mic size={14} /> {t.voiceNoteAdded}
           </span>
-          <button
-            onClick={handleClear}
-            className="text-slate-400 hover:text-red-500 ml-1"
-          >
+          <button onClick={handleClear} className="text-slate-400 hover:text-red-500 ml-1">
             ×
           </button>
         </div>

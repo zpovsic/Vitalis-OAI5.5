@@ -1,13 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { HistoryItem, UserProfile } from "../types";
 import { DBService } from "../services/db";
-import {
-  Calendar,
-  Trash2,
-  ChevronRight,
-  AlertTriangle,
-  User,
-} from "lucide-react";
+import { Calendar, Trash2, ChevronRight, AlertTriangle, User } from "lucide-react";
 import { RISK_COLORS } from "../constants";
 import { translations, LanguageCode } from "../translations"; // Import translations
 
@@ -17,11 +11,7 @@ interface HistoryProps {
   language: string; // Receive language code
 }
 
-const History: React.FC<HistoryProps> = ({
-  onSelect,
-  activeProfileId,
-  language,
-}) => {
+const History: React.FC<HistoryProps> = ({ onSelect, activeProfileId, language }) => {
   const [history, setHistory] = useState<HistoryItem[]>([]);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const t = translations[language as LanguageCode] || translations.en; // Get translations
@@ -77,9 +67,7 @@ const History: React.FC<HistoryProps> = ({
           >
             {confirmDeleteId === item.id ? (
               <div className="p-4 bg-red-50 flex items-center justify-between gap-3">
-                <p className="text-sm text-red-700 font-medium">
-                  {t.confirmDeleteItem}
-                </p>
+                <p className="text-sm text-red-700 font-medium">{t.confirmDeleteItem}</p>
                 <div className="flex gap-2 shrink-0">
                   <button
                     onClick={() => deleteItem(item.id)}
@@ -103,19 +91,13 @@ const History: React.FC<HistoryProps> = ({
                 <div className="flex items-start gap-4 flex-1 min-w-0">
                   <div
                     className={`w-12 h-12 rounded-lg flex items-center justify-center shrink-0 ${
-                      (
-                        RISK_COLORS[item.riskLevel] ||
-                        "bg-gray-100 text-gray-800"
-                      ).split(" ")[0]
+                      (RISK_COLORS[item.riskLevel] || "bg-gray-100 text-gray-800").split(" ")[0]
                     }`}
                   >
                     <AlertTriangle
                       size={20}
                       className={
-                        (
-                          RISK_COLORS[item.riskLevel] ||
-                          "bg-gray-100 text-gray-800"
-                        ).split(" ")[1]
+                        (RISK_COLORS[item.riskLevel] || "bg-gray-100 text-gray-800").split(" ")[1]
                       }
                     />
                   </div>
@@ -127,17 +109,12 @@ const History: React.FC<HistoryProps> = ({
                         minute: "2-digit",
                       })}
                     </p>
-                    <p className="font-semibold text-slate-800 line-clamp-1">
-                      {item.preview}
-                    </p>
+                    <p className="font-semibold text-slate-800 line-clamp-1">{item.preview}</p>
                     <p className="text-sm text-slate-500 mt-1">
                       {t.riskAssess}:{" "}
                       <span
                         className={`font-medium ${
-                          (
-                            RISK_COLORS[item.riskLevel] ||
-                            "bg-gray-100 text-gray-800"
-                          ).split(" ")[1]
+                          (RISK_COLORS[item.riskLevel] || "bg-gray-100 text-gray-800").split(" ")[1]
                         }`}
                       >
                         {t.riskLevels[item.riskLevel]}

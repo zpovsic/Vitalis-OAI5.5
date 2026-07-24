@@ -1,19 +1,19 @@
 export enum RiskLevel {
-  LOW = 'Low',
-  MODERATE = 'Moderate',
-  HIGH = 'High',
-  CRITICAL = 'Critical'
+  LOW = "Low",
+  MODERATE = "Moderate",
+  HIGH = "High",
+  CRITICAL = "Critical",
 }
 
 export interface UserProfile {
   id: string;
   name: string;
-  role: 'Self' | 'Parent' | 'Child' | 'Partner';
+  role: "Self" | "Parent" | "Child" | "Partner";
   color: string;
   birthYear?: number;
   weight?: number; // kg
   height?: number; // cm
-  gender?: 'Male' | 'Female';
+  gender?: "Male" | "Female";
 }
 
 export interface Medication {
@@ -28,7 +28,7 @@ export interface Medication {
 export interface RiskScore {
   category: string; // e.g., "Infection Risk", "Cardiovascular Health", "Kidney Function"
   score: number; // 0-100
-  status: 'Normal' | 'Elevated' | 'High' | 'Critical';
+  status: "Normal" | "Elevated" | "High" | "Critical";
 }
 
 export interface TermDefinition {

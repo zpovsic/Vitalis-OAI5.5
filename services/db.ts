@@ -1,4 +1,4 @@
-import { HistoryItem } from '../types';
+import { HistoryItem } from "../types";
 
 declare global {
   interface Window {
@@ -21,9 +21,9 @@ export const DBService = {
       if (isElectron) {
         await window.electronAPI!.saveHistory(item);
       } else {
-        await fetch('/api/history', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+        await fetch("/api/history", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
           body: JSON.stringify(item),
         });
       }
@@ -38,7 +38,7 @@ export const DBService = {
       if (isElectron) {
         data = await window.electronAPI!.getHistory();
       } else {
-        const res = await fetch('/api/history');
+        const res = await fetch("/api/history");
         data = await res.json();
       }
       const items: HistoryItem[] = data[profileId] || [];
@@ -55,7 +55,7 @@ export const DBService = {
         await window.electronAPI!.clearHistory(profileId);
       } else {
         await fetch(`/api/history?profileId=${profileId}`, {
-          method: 'DELETE',
+          method: "DELETE",
         });
       }
     } catch (e) {
@@ -69,7 +69,7 @@ export const DBService = {
         await window.electronAPI!.deleteHistoryItem(profileId, itemId);
       } else {
         await fetch(`/api/history?profileId=${profileId}&itemId=${itemId}`, {
-          method: 'DELETE',
+          method: "DELETE",
         });
       }
     } catch (e) {
@@ -77,4 +77,3 @@ export const DBService = {
     }
   },
 };
-
