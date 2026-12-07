@@ -8,7 +8,7 @@ export enum RiskLevel {
 export interface UserProfile {
   id: string;
   name: string;
-  role: "Self" | "Parent" | "Child" | "Partner";
+  role: "Self" | "Parent" | "Child" | "Partner" | "Other";
   color: string;
   birthYear?: number;
   weight?: number; // kg
@@ -76,11 +76,60 @@ export interface ConditionDetails {
   prevention: string[];
 }
 
+export interface AttachmentMeta {
+  name: string;
+  mimeType: string;
+  size?: number;
+}
+
+export interface ChatMessage {
+  id: string;
+  profileId: string;
+  analysisId?: string;
+  role: "user" | "assistant";
+  content: string;
+  attachments?: AttachmentMeta[];
+  createdAt: string;
+}
+
+export interface KnowledgeSearchItem {
+  id: string;
+  profileId?: string;
+  query: string;
+  language: string;
+  details: ConditionDetails;
+  createdAt: string;
+}
+
+export type ActiveTab = "triage" | "knowledge" | "history";
+
+export interface AppSettings {
+  activeProfileId: string;
+  languageCode: string;
+  isElderMode: boolean;
+  hasVisited: boolean;
+  activeTab: ActiveTab;
+  lastAnalysisId: string | null;
+  lastKnowledgeSearchId: string | null;
+  draftInputText: string;
+}
+
+export interface BootstrapData {
+  profiles: UserProfile[];
+  settings: AppSettings;
+  lastAnalysis: HistoryItem | null;
+  lastKnowledgeSearch: KnowledgeSearchItem | null;
+}
+
 export interface HistoryItem {
   id: string;
   profileId: string; // Link to family member
   date: string;
   preview: string;
   riskLevel: RiskLevel;
+  userPrompt?: string;
+  language?: string;
+  hadAudio?: boolean;
+  attachments?: AttachmentMeta[];
   data: AnalysisResponse;
 }

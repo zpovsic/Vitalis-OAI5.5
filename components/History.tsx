@@ -109,7 +109,12 @@ const History: React.FC<HistoryProps> = ({ onSelect, activeProfileId, language }
                         minute: "2-digit",
                       })}
                     </p>
-                    <p className="font-semibold text-slate-800 line-clamp-1">{item.preview}</p>
+                    <p className="font-semibold text-slate-800 line-clamp-1">
+                      {item.userPrompt?.trim() || item.preview}
+                    </p>
+                    {item.userPrompt?.trim() && (
+                      <p className="text-xs text-slate-500 line-clamp-1 mt-0.5">{item.preview}</p>
+                    )}
                     <p className="text-sm text-slate-500 mt-1">
                       {t.riskAssess}:{" "}
                       <span
@@ -119,6 +124,11 @@ const History: React.FC<HistoryProps> = ({ onSelect, activeProfileId, language }
                       >
                         {t.riskLevels[item.riskLevel]}
                       </span>
+                      {item.attachments && item.attachments.length > 0 && (
+                        <span className="ml-2 text-xs text-slate-400">
+                          • {item.attachments.map((a) => a.name).join(", ")}
+                        </span>
+                      )}
                     </p>
                   </div>
                 </div>

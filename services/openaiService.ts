@@ -420,23 +420,64 @@ export const analyzeHealthData = async (
     const hasInlineFiles = parts.some((p) => "inlineData" in p || "inputAudio" in p);
 
     if (history && history.length > 0) {
-      const recentHistory = history
-        .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
-        .slice(0, 10);
+      const fullHistory = [...history].sort(
+        (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime(),
+      );
 
-      const historyContext = recentHistory
-        .map((item) => {
+      const historyContext = fullHistory
+        .map((item, idx) => {
           const d = item.data;
-          const date = new Date(item.date).toLocaleDateString();
-          const conditions = d.possibleConditions?.join(", ") || "N/A";
-          const meds = d.medications?.map((m) => m.name).join(", ") || "None";
-          const risk = d.riskLevel;
-          return `[${date}] Risk: ${risk} | Conditions: ${conditions} | Meds: ${meds} | Summary: ${d.summary?.substring(0, 150)}`;
+          const date = new Date(item.date).toLocaleString();
+          const lines: string[] = [
+            `### Triage #${idx + 1} [${date}] — Risk: ${d.riskLevel} | Urgency: ${d.urgency || "N/A"}`,
+          ];
+
+          if (item.userPrompt?.trim()) {
+            lines.push(`Patient Query/Symptoms: ${item.userPrompt.trim()}`);
+          }
+          if (item.attachments && item.attachments.length > 0) {
+            lines.push(`Attachments: ${item.attachments.map((a) => a.name).join(", ")}`);
+          }
+          if (d.possibleConditions && d.possibleConditions.length > 0) {
+            lines.push(`Possible Conditions: ${d.possibleConditions.join(", ")}`);
+          }
+          if (d.medications && d.medications.length > 0) {
+            const meds = d.medications
+              .map((m) => (m.purpose ? `${m.name} (${m.purpose})` : m.name))
+              .join("; ");
+            lines.push(`Medications: ${meds}`);
+          }
+          if (d.interactions && d.interactions.length > 0) {
+            lines.push(`Interactions: ${d.interactions.join("; ")}`);
+          }
+          if (d.labAnalysis?.trim()) {
+            lines.push(`Lab Analysis: ${d.labAnalysis.trim()}`);
+          }
+          if (d.labPredictions && d.labPredictions.length > 0) {
+            lines.push(`Lab Predictions: ${d.labPredictions.join("; ")}`);
+          }
+          if (d.riskScores && d.riskScores.length > 0) {
+            const scores = d.riskScores
+              .map((r) => `${r.category}: ${r.score}/100 (${r.status})`)
+              .join(", ");
+            lines.push(`Risk Scores: ${scores}`);
+          }
+          if (d.summary?.trim()) {
+            lines.push(`Summary: ${d.summary.trim()}`);
+          }
+          if (d.doctorSummary?.trim()) {
+            lines.push(`Clinical SBAR Summary: ${d.doctorSummary.trim()}`);
+          }
+          if (d.recommendations && d.recommendations.length > 0) {
+            lines.push(`Recommendations: ${d.recommendations.join("; ")}`);
+          }
+
+          return lines.join("\n");
         })
-        .join("\n");
+        .join("\n\n");
 
       parts.push({
-        text: `--- Patient History Context (${recentHistory.length} previous analyses) ---\n${historyContext}\n--- End History ---`,
+        text: `--- Complete Patient Triage History (${fullHistory.length} previous triages, chronological oldest to newest) ---\n${historyContext}\n--- End Patient History ---`,
       });
     }
 

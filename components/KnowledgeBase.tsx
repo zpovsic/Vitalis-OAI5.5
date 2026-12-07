@@ -1,6 +1,7 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { fetchConditionDetails } from "../services/openaiService";
-import { ConditionDetails } from "../types";
+import { DBService } from "../services/db";
+import { ConditionDetails, KnowledgeSearchItem } from "../types";
 import {
   Search,
   BookOpen,
@@ -11,41 +12,77 @@ import {
   ShieldCheck,
   ChevronRight,
   ArrowLeft,
+  Clock,
+  Trash2,
 } from "lucide-react";
 import { translations, LanguageCode } from "../translations";
 
 interface KnowledgeBaseProps {
   languageCode: string;
   languageName: string;
+  activeProfileId?: string;
+  initialSearch?: KnowledgeSearchItem | null;
+  onActiveSearchChange?: (id: string | null) => void;
 }
 
-const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({ languageCode, languageName }) => {
+const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
+  languageCode,
+  languageName,
+  activeProfileId,
+  initialSearch,
+  onActiveSearchChange,
+}) => {
   const t = translations[languageCode as LanguageCode] || translations.en;
-  const [searchTerm, setSearchTerm] = useState("");
-  const [details, setDetails] = useState<ConditionDetails | null>(null);
+  const [searchTerm, setSearchTerm] = useState(initialSearch?.query || "");
+  const [details, setDetails] = useState<ConditionDetails | null>(initialSearch?.details || null);
+  const [savedSearches, setSavedSearches] = useState<KnowledgeSearchItem[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  useEffect(() => {
+    void DBService.getKnowledgeSearches(activeProfileId).then((items) => {
+      setSavedSearches(items);
+    });
+  }, [activeProfileId]);
+
   const handleSearch = async (term: string) => {
-    if (!term.trim()) return;
+    const trimmed = term.trim();
+    if (!trimmed) return;
 
     setIsLoading(true);
     setError(null);
     setDetails(null);
 
     try {
-      const data = await fetchConditionDetails(term, languageName);
+      const data = await fetchConditionDetails(trimmed, languageName);
       setDetails(data);
-    } catch (err: any) {
+      const entry: KnowledgeSearchItem = {
+        id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+        profileId: activeProfileId,
+        query: trimmed,
+        language: languageName,
+        details: data,
+        createdAt: new Date().toISOString(),
+      };
+      await DBService.saveKnowledgeSearch(entry);
+      setSavedSearches((prev) => [entry, ...prev]);
+      onActiveSearchChange?.(entry.id);
+    } catch {
       setError("Could not retrieve information. Please try again.");
     } finally {
       setIsLoading(false);
     }
   };
 
+  const handleDeleteSavedSearch = async (id: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    await DBService.deleteKnowledgeSearch(id);
+    setSavedSearches((prev) => prev.filter((item) => item.id !== id));
+  };
+
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "Enter") {
-      handleSearch(searchTerm);
+      void handleSearch(searchTerm);
     }
   };
 
@@ -53,6 +90,7 @@ const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({ languageCode, languageNam
     setDetails(null);
     setSearchTerm("");
     setError(null);
+    onActiveSearchChange?.(null);
   };
 
   return (
@@ -101,7 +139,7 @@ const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({ languageCode, languageNam
                   key={condition}
                   onClick={() => {
                     setSearchTerm(condition);
-                    handleSearch(condition);
+                    void handleSearch(condition);
                   }}
                   className="p-4 bg-white border border-slate-200 rounded-xl text-left hover:border-blue-400 hover:shadow-md transition-all group flex items-center justify-between"
                 >
@@ -113,6 +151,51 @@ const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({ languageCode, languageNam
               ))}
             </div>
           </div>
+
+          {savedSearches.length > 0 && (
+            <div>
+              <h3 className="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-4 ml-2 flex items-center gap-1.5">
+                <Clock size={14} /> Saved Lookups
+              </h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                {savedSearches.map((item) => (
+                  <div
+                    key={item.id}
+                    onClick={() => {
+                      setSearchTerm(item.query);
+                      setDetails(item.details);
+                      onActiveSearchChange?.(item.id);
+                    }}
+                    className="p-4 bg-white border border-slate-200 rounded-xl hover:border-blue-400 hover:shadow-md transition-all cursor-pointer group flex items-center justify-between gap-3"
+                  >
+                    <div className="min-w-0">
+                      <p className="font-medium text-slate-800 group-hover:text-blue-700 truncate">
+                        {item.details.name || item.query}
+                      </p>
+                      <p className="text-xs text-slate-400 mt-0.5">
+                        {new Date(item.createdAt).toLocaleDateString(languageCode)} •{" "}
+                        {item.language}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-1 shrink-0">
+                      <button
+                        type="button"
+                        onClick={(e) => void handleDeleteSavedSearch(item.id, e)}
+                        className="p-1.5 text-slate-300 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors opacity-0 group-hover:opacity-100"
+                        title="Delete saved lookup"
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                      <ChevronRight
+                        size={16}
+                        className="text-slate-300 group-hover:text-blue-500"
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
 
           {error && (
             <div className="p-4 bg-red-50 text-red-600 rounded-lg text-center">{error}</div>

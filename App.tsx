@@ -1,7 +1,14 @@
 import React, { useState, useRef, useEffect } from "react";
 import { analyzeHealthData } from "./services/openaiService";
 import { DBService } from "./services/db";
-import { AnalysisResponse, MediaFile, HistoryItem, UserProfile } from "./types";
+import {
+  ActiveTab,
+  AnalysisResponse,
+  MediaFile,
+  HistoryItem,
+  KnowledgeSearchItem,
+  UserProfile,
+} from "./types";
 import AnalysisResult from "./components/AnalysisResult";
 import VoiceInput from "./components/VoiceInput";
 import KnowledgeBase from "./components/KnowledgeBase";
@@ -19,6 +26,7 @@ import {
   History as HistoryIcon,
   Glasses,
   Users,
+  UserPlus,
   ChevronDown,
   Edit2, // Import Edit icon
   Save, // Import Save icon
@@ -68,6 +76,17 @@ const DEFAULT_PROFILES: UserProfile[] = [
     role: "Partner",
     color: "bg-purple-100 text-purple-800",
   },
+];
+
+const PROFILE_COLORS = [
+  "bg-emerald-100 text-emerald-800",
+  "bg-rose-100 text-rose-800",
+  "bg-blue-100 text-blue-800",
+  "bg-orange-100 text-orange-800",
+  "bg-purple-100 text-purple-800",
+  "bg-teal-100 text-teal-800",
+  "bg-amber-100 text-amber-800",
+  "bg-indigo-100 text-indigo-800",
 ];
 
 const isLikelyPasswordProtectedPdf = (base64Data: string): boolean => {
@@ -223,17 +242,22 @@ const ProfileEditor: React.FC<{
 };
 
 const App: React.FC = () => {
-  const [activeTab, setActiveTab] = useState<"triage" | "knowledge" | "history">("triage");
+  const [activeTab, setActiveTab] = useState<ActiveTab>("triage");
   const [isElderMode, setIsElderMode] = useState(false);
+  const [isBootstrapped, setIsBootstrapped] = useState(false);
 
-  // Use state for profiles to allow editing
+  // Use state for profiles to allow editing & adding people
   const [profiles, setProfiles] = useState<UserProfile[]>(DEFAULT_PROFILES);
   // Manage modal visibility and First Use state
   const [showProfileMenu, setShowProfileMenu] = useState(false);
   const [showProfileEditor, setShowProfileEditor] = useState(false);
+  const [editingProfile, setEditingProfile] = useState<UserProfile | null>(null);
   const [isFirstUse, setIsFirstUse] = useState(false);
 
   const [activeProfile, setActiveProfile] = useState<UserProfile>(profiles[0]);
+  const [initialKnowledgeSearch, setInitialKnowledgeSearch] = useState<KnowledgeSearchItem | null>(
+    null,
+  );
 
   // Language State
   const [language, setLanguage] = useState(LANGUAGES[0]);
@@ -241,20 +265,117 @@ const App: React.FC = () => {
 
   const t = translations[language.code as LanguageCode]; // Get current translations
 
-  // Load profiles and check first use on mount
-  useEffect(() => {
-    const savedProfiles = localStorage.getItem("vitalis_profiles");
-    if (savedProfiles) {
-      setProfiles(JSON.parse(savedProfiles));
-    }
+  // Triage State
+  const [inputText, setInputText] = useState("");
+  const [files, setFiles] = useState<MediaFile[]>([]);
+  const [audioData, setAudioData] = useState<string | undefined>(undefined);
+  const [isLoading, setIsLoading] = useState(false);
+  const [result, setResult] = useState<AnalysisResponse | null>(null);
+  const [activePrompt, setActivePrompt] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
-    // Check for first use flag
-    const hasVisited = localStorage.getItem("vitalis_has_visited");
-    if (!hasVisited) {
-      setIsFirstUse(true);
-      setShowProfileEditor(true);
-    }
+  // Load profiles, settings, and last session state from SQLite DB
+  useEffect(() => {
+    let isMounted = true;
+
+    const loadFromDb = async () => {
+      const boot = await DBService.bootstrap();
+      if (!isMounted) return;
+
+      if (boot) {
+        let loadedProfiles = boot.profiles.length > 0 ? boot.profiles : DEFAULT_PROFILES;
+        let hasVisited = boot.settings.hasVisited;
+
+        if (!hasVisited) {
+          const savedLocalProfiles = localStorage.getItem("vitalis_profiles");
+          const localVisited = localStorage.getItem("vitalis_has_visited") === "true";
+          if (savedLocalProfiles) {
+            try {
+              const parsed = JSON.parse(savedLocalProfiles) as UserProfile[];
+              if (Array.isArray(parsed) && parsed.length > 0) {
+                const synced = await DBService.syncProfiles(parsed);
+                if (synced && synced.length > 0) {
+                  loadedProfiles = synced;
+                }
+                hasVisited = true;
+                await DBService.saveSettings({ hasVisited: true });
+              }
+            } catch {
+              // Ignore malformed localStorage cache
+            }
+          } else if (localVisited) {
+            hasVisited = true;
+            await DBService.saveSettings({ hasVisited: true });
+          }
+        }
+
+        if (!isMounted) return;
+        setProfiles(loadedProfiles);
+
+        const preferredProfile =
+          loadedProfiles.find((p) => p.id === boot.settings.activeProfileId) || loadedProfiles[0];
+        if (preferredProfile) {
+          setActiveProfile(preferredProfile);
+        }
+
+        const savedLang = LANGUAGES.find((l) => l.code === boot.settings.languageCode);
+        if (savedLang) {
+          setLanguage(savedLang);
+        }
+
+        setIsElderMode(boot.settings.isElderMode);
+        setActiveTab(boot.settings.activeTab || "triage");
+        setInputText(boot.settings.draftInputText || "");
+
+        if (boot.lastAnalysis) {
+          setResult(boot.lastAnalysis.data);
+          setActivePrompt(boot.lastAnalysis.userPrompt || null);
+        }
+
+        if (boot.lastKnowledgeSearch) {
+          setInitialKnowledgeSearch(boot.lastKnowledgeSearch);
+        }
+
+        if (!hasVisited) {
+          setIsFirstUse(true);
+          setEditingProfile(preferredProfile || loadedProfiles[0]);
+          setShowProfileEditor(true);
+        }
+
+        setIsBootstrapped(true);
+        return;
+      }
+
+      // Fallback to localStorage if DB API is unreachable
+      const savedProfiles = localStorage.getItem("vitalis_profiles");
+      if (savedProfiles) {
+        setProfiles(JSON.parse(savedProfiles));
+      }
+
+      const hasVisited = localStorage.getItem("vitalis_has_visited");
+      if (!hasVisited) {
+        setIsFirstUse(true);
+        setEditingProfile(profiles[0]);
+        setShowProfileEditor(true);
+      }
+      setIsBootstrapped(true);
+    };
+
+    void loadFromDb();
+
+    return () => {
+      isMounted = false;
+    };
   }, []);
+
+  // Persist draft symptoms text to SQLite so unfinished input survives restarts
+  useEffect(() => {
+    if (!isBootstrapped) return;
+    const timer = window.setTimeout(() => {
+      void DBService.saveSettings({ draftInputText: inputText });
+    }, 400);
+    return () => window.clearTimeout(timer);
+  }, [inputText, isBootstrapped]);
 
   // Sync active profile whenever profiles list updates
   useEffect(() => {
@@ -266,28 +387,52 @@ const App: React.FC = () => {
     }
   }, [profiles]);
 
+  const handleTabChange = (tab: ActiveTab) => {
+    setActiveTab(tab);
+    void DBService.saveSettings({ activeTab: tab });
+  };
+
+  const handleOpenAddPerson = () => {
+    const nextColor = PROFILE_COLORS[profiles.length % PROFILE_COLORS.length];
+    const newPerson: UserProfile = {
+      id: `p_${Date.now()}`,
+      name: "",
+      role: "Other",
+      color: nextColor,
+    };
+    setEditingProfile(newPerson);
+    setShowProfileMenu(false);
+    setShowProfileEditor(true);
+  };
+
   const handleSaveProfile = (updatedProfile: UserProfile) => {
-    const newProfiles = profiles.map((p) => (p.id === updatedProfile.id ? updatedProfile : p));
+    const trimmedName = updatedProfile.name.trim();
+    const cleanedProfile: UserProfile = {
+      ...updatedProfile,
+      name: trimmedName || updatedProfile.name,
+    };
+
+    const exists = profiles.some((p) => p.id === cleanedProfile.id);
+    const newProfiles = exists
+      ? profiles.map((p) => (p.id === cleanedProfile.id ? cleanedProfile : p))
+      : [...profiles, cleanedProfile];
 
     setProfiles(newProfiles);
-    setActiveProfile(updatedProfile);
+    setActiveProfile(cleanedProfile);
     localStorage.setItem("vitalis_profiles", JSON.stringify(newProfiles));
+    void DBService.saveProfile(cleanedProfile);
 
     if (isFirstUse) {
       localStorage.setItem("vitalis_has_visited", "true");
+      void DBService.saveSettings({ hasVisited: true, activeProfileId: cleanedProfile.id });
       setIsFirstUse(false);
+    } else {
+      void DBService.saveSettings({ activeProfileId: cleanedProfile.id });
     }
 
+    setEditingProfile(null);
     setShowProfileEditor(false);
   };
-
-  // Triage State
-  const [inputText, setInputText] = useState("");
-  const [files, setFiles] = useState<MediaFile[]>([]);
-  const [audioData, setAudioData] = useState<string | undefined>(undefined);
-  const [isLoading, setIsLoading] = useState(false);
-  const [result, setResult] = useState<AnalysisResponse | null>(null);
-  const [error, setError] = useState<string | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -376,6 +521,12 @@ const App: React.FC = () => {
     setResult(null);
 
     try {
+      const trimmedPrompt = inputText.trim();
+      const attachmentsMeta = files.map((file) => ({
+        name: file.name,
+        mimeType: file.mimeType,
+        size: file.data.length,
+      }));
       const history = await DBService.getHistory(activeProfile.id);
       const data = await analyzeHealthData(
         inputText,
@@ -385,14 +536,26 @@ const App: React.FC = () => {
         history,
         activeProfile,
       );
+      const newItemId = Date.now().toString();
       setResult(data);
+      setActivePrompt(trimmedPrompt || null);
+      setInputText("");
       await DBService.saveHistory({
-        id: Date.now().toString(),
+        id: newItemId,
         profileId: activeProfile.id,
         date: new Date().toISOString(),
         preview: data.summary.substring(0, 60) + "...",
         riskLevel: data.riskLevel,
+        userPrompt: trimmedPrompt || undefined,
+        language: language.name,
+        hadAudio: Boolean(audioData),
+        attachments: attachmentsMeta.length > 0 ? attachmentsMeta : undefined,
         data: data,
+      });
+      void DBService.saveSettings({
+        activeTab: "triage",
+        lastAnalysisId: newItemId,
+        draftInputText: "",
       });
     } catch (err: any) {
       console.error(err);
@@ -404,7 +567,9 @@ const App: React.FC = () => {
 
   const handleFollowUpClick = (question: string) => {
     setResult(null);
+    setActivePrompt(null);
     setInputText(question);
+    void DBService.saveSettings({ lastAnalysisId: null, draftInputText: question });
     // Optional: Auto-submit
     // handleAnalysis();
     // Usually better to let user review/add detail before sending.
@@ -412,15 +577,19 @@ const App: React.FC = () => {
 
   const resetAll = () => {
     setResult(null);
+    setActivePrompt(null);
     setInputText("");
     setFiles([]);
     setAudioData(undefined);
     setError(null);
+    void DBService.saveSettings({ lastAnalysisId: null, draftInputText: "" });
   };
 
   const loadFromHistory = (item: HistoryItem) => {
     setResult(item.data);
+    setActivePrompt(item.userPrompt || null);
     setActiveTab("triage");
+    void DBService.saveSettings({ activeTab: "triage", lastAnalysisId: item.id });
   };
 
   return (
@@ -436,7 +605,7 @@ const App: React.FC = () => {
             <div
               className="flex items-center gap-2 cursor-pointer"
               onClick={() => {
-                setActiveTab("triage");
+                handleTabChange("triage");
                 resetAll();
               }}
             >
@@ -455,7 +624,7 @@ const App: React.FC = () => {
             {/* Navigation Tabs */}
             <div className="flex bg-slate-100 p-1 rounded-lg overflow-x-auto no-scrollbar mx-2">
               <button
-                onClick={() => setActiveTab("triage")}
+                onClick={() => handleTabChange("triage")}
                 className={`flex items-center gap-2 px-3 sm:px-4 py-1.5 rounded-md font-medium transition-all whitespace-nowrap ${
                   activeTab === "triage"
                     ? "bg-white text-emerald-700 shadow-sm"
@@ -466,7 +635,7 @@ const App: React.FC = () => {
                 <span className="hidden sm:inline">{t.scan}</span>
               </button>
               <button
-                onClick={() => setActiveTab("history")}
+                onClick={() => handleTabChange("history")}
                 className={`flex items-center gap-2 px-3 sm:px-4 py-1.5 rounded-md font-medium transition-all whitespace-nowrap ${
                   activeTab === "history"
                     ? "bg-white text-orange-700 shadow-sm"
@@ -477,7 +646,7 @@ const App: React.FC = () => {
                 <span className="hidden sm:inline">{t.history}</span>
               </button>
               <button
-                onClick={() => setActiveTab("knowledge")}
+                onClick={() => handleTabChange("knowledge")}
                 className={`flex items-center gap-2 px-3 sm:px-4 py-1.5 rounded-md font-medium transition-all whitespace-nowrap ${
                   activeTab === "knowledge"
                     ? "bg-white text-blue-700 shadow-sm"
@@ -521,6 +690,7 @@ const App: React.FC = () => {
                           onClick={() => {
                             setLanguage(lang);
                             setShowLanguageMenu(false);
+                            void DBService.saveSettings({ languageCode: lang.code });
                           }}
                         >
                           <span className="flex items-center gap-2">
@@ -561,17 +731,24 @@ const App: React.FC = () => {
                               : "text-slate-600 hover:bg-slate-50"
                           }`}
                           onClick={() => {
-                            setActiveProfile(p);
+                            if (p.id !== activeProfile.id) {
+                              setActiveProfile(p);
+                              setResult(null);
+                              setActivePrompt(null);
+                              void DBService.saveSettings({
+                                activeProfileId: p.id,
+                                lastAnalysisId: null,
+                              });
+                            }
                             setShowProfileMenu(false);
-                            // Always open editor on profile selection to force data entry
-                            setShowProfileEditor(true);
                           }}
                         >
-                          <span className="flex-1">{p.name}</span>
+                          <span className="flex-1 truncate">{p.name}</span>
                           <button
+                            type="button"
                             onClick={(e) => {
                               e.stopPropagation();
-                              setActiveProfile(p);
+                              setEditingProfile(p);
                               setShowProfileEditor(true);
                               setShowProfileMenu(false);
                             }}
@@ -582,6 +759,15 @@ const App: React.FC = () => {
                           </button>
                         </div>
                       ))}
+                      <div className="border-t border-slate-100 mt-1 pt-1">
+                        <button
+                          type="button"
+                          onClick={handleOpenAddPerson}
+                          className="w-full px-3 py-2 rounded-lg text-sm font-medium text-emerald-700 hover:bg-emerald-50 transition-colors flex items-center gap-2"
+                        >
+                          <UserPlus size={14} /> Add Person
+                        </button>
+                      </div>
                     </div>
                   </div>
                 )}
@@ -591,7 +777,11 @@ const App: React.FC = () => {
               <button
                 type="button"
                 aria-label="Toggle Elder Mode"
-                onClick={() => setIsElderMode(!isElderMode)}
+                onClick={() => {
+                  const next = !isElderMode;
+                  setIsElderMode(next);
+                  void DBService.saveSettings({ isElderMode: next });
+                }}
                 className={`hidden sm:flex flex-col items-center justify-center p-2 rounded-lg transition-colors ${
                   isElderMode
                     ? "bg-purple-100 text-purple-700"
@@ -611,16 +801,28 @@ const App: React.FC = () => {
         {/* Profile Editor Modal */}
         {showProfileEditor && (
           <ProfileEditor
-            profile={activeProfile}
+            profile={editingProfile || activeProfile}
             onSave={handleSaveProfile}
-            onCancel={() => setShowProfileEditor(false)}
+            onCancel={() => {
+              setEditingProfile(null);
+              setShowProfileEditor(false);
+            }}
             isFirstUse={isFirstUse}
             t={t}
           />
         )}
 
         {activeTab === "knowledge" && (
-          <KnowledgeBase languageCode={language.code} languageName={language.name} />
+          <KnowledgeBase
+            languageCode={language.code}
+            languageName={language.name}
+            activeProfileId={activeProfile.id}
+            initialSearch={initialKnowledgeSearch}
+            onActiveSearchChange={(id) => {
+              if (!id) setInitialKnowledgeSearch(null);
+              void DBService.saveSettings({ lastKnowledgeSearchId: id });
+            }}
+          />
         )}
 
         {activeTab === "history" && (
@@ -641,7 +843,10 @@ const App: React.FC = () => {
                 <div className="flex flex-col items-center gap-2 mb-4">
                   <div
                     className={`inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-sm font-bold cursor-pointer hover:ring-2 ring-emerald-200 transition-all relative group ${activeProfile.color}`}
-                    onClick={() => setShowProfileEditor(true)}
+                    onClick={() => {
+                      setEditingProfile(activeProfile);
+                      setShowProfileEditor(true);
+                    }}
                   >
                     <Users size={16} /> {t.analyzingFor}: {activeProfile.name}
                     <div className="absolute -right-2 -top-2 bg-white text-slate-400 p-1 rounded-full shadow-sm border border-slate-200 opacity-0 group-hover:opacity-100 transition-opacity">
@@ -811,6 +1016,14 @@ const App: React.FC = () => {
                 >
                   ← {t.startNewAnalysis}
                 </button>
+                {activePrompt && (
+                  <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
+                    <p className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">
+                      {activeProfile.name}
+                    </p>
+                    <p className="text-slate-700 whitespace-pre-wrap">{activePrompt}</p>
+                  </div>
+                )}
                 <AnalysisResult
                   data={result}
                   isElderMode={isElderMode}
