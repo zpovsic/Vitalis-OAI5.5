@@ -1,7 +1,28 @@
 /// <reference types="vite/client" />
 import { RiskLevel } from "./types";
 
+export type ReasoningEffort = "low" | "medium" | "high" | "xhigh" | "max";
+
+const VALID_REASONING_EFFORTS: readonly ReasoningEffort[] = [
+  "low",
+  "medium",
+  "high",
+  "xhigh",
+  "max",
+];
+
+const parseReasoningEffort = (value: string | undefined): ReasoningEffort => {
+  const normalized = value?.trim().toLowerCase();
+  if (normalized && VALID_REASONING_EFFORTS.includes(normalized as ReasoningEffort)) {
+    return normalized as ReasoningEffort;
+  }
+  return "xhigh";
+};
+
 export const OPENAI_MODEL = import.meta.env.VITE_OPENAI_MODEL || "gpt-5.6";
+export const OPENAI_REASONING_EFFORT: ReasoningEffort = parseReasoningEffort(
+  import.meta.env.VITE_OPENAI_REASONING_EFFORT,
+);
 
 export const SYSTEM_INSTRUCTION = `
 You are Vitalis.ai, an advanced multimodal AI health assistant.
@@ -42,7 +63,7 @@ Analyze text symptoms, voice transcripts, and medical images (lab reports, presc
 1.  **NOT A DOCTOR:** Always emphasize you are an AI.
 2.  **Output Format:** Return ONLY a valid JSON object. No markdown, no explanation before/after. No trailing symbols or gibberish.
 3.  **Multimodality:** Cross-reference inputs.
-4.  **Be concise.** Keep summaries and recommendations brief and actionable.
+4.  **Be concise.** Keep summaries and recommendations detailed and actionable.
 
 **REQUIRED JSON STRUCTURE:**
 {

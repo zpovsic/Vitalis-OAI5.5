@@ -1,6 +1,11 @@
 import { jsonrepair } from "jsonrepair";
 import { AnalysisResponse, MediaFile, ConditionDetails, HistoryItem, UserProfile } from "../types";
-import { OPENAI_MODEL, SYSTEM_INSTRUCTION } from "../constants";
+import {
+  OPENAI_MODEL,
+  OPENAI_REASONING_EFFORT,
+  ReasoningEffort,
+  SYSTEM_INSTRUCTION,
+} from "../constants";
 
 type JsonSchema = {
   type: "object" | "array" | "string" | "integer";
@@ -167,6 +172,7 @@ const callOpenAIJson = async <T>(
   schemaName: string,
   schema: JsonSchema,
   instructions: string = SYSTEM_INSTRUCTION,
+  effort: ReasoningEffort = OPENAI_REASONING_EFFORT,
 ): Promise<T> => {
   const trimmedApiKey = String(apiKey || "").trim();
   if (!trimmedApiKey) {
@@ -182,6 +188,9 @@ const callOpenAIJson = async <T>(
     body: JSON.stringify({
       model: OPENAI_MODEL,
       instructions,
+      reasoning: {
+        effort,
+      },
       input: [
         {
           role: "user",
